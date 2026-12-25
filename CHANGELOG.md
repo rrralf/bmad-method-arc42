@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Because this module is a set of workflow instructions rather than executable code,
 "changed behaviour" means what the workflow asks, generates, and refuses to skip.
 
-## [0.4.0] — Unreleased
+## [0.4.0] — 2026-12-25
 
 One release for BMAD 7.x and 6.12, and as a Claude Code plugin.
 
