@@ -4,7 +4,7 @@
 > a Claude Code skill that turns your PRD, spec and decisions into a multi-file docs-as-code
 > package with ADRs, C4 diagrams and an arc42 section map.
 
-The default BMAD architecture workflow writes one markdown file. This module writes a
+BMAD itself records architecture as a compact spine of decisions. This module writes a
 **documentation structure** following the [arc42](https://arc42.org/) template, combined with
 the [4+1 View Model](https://en.wikipedia.org/wiki/4%2B1_architectural_view_model) and
 [C4 Model](https://c4model.com/) diagram conventions — one file per concern, so each document
@@ -12,27 +12,29 @@ has one reason to change.
 
 ## Quick start
 
-Run the BMAD installer in your project:
+You need Node 22+, [uv](https://docs.astral.sh/uv/) and Claude Code. In your project folder:
 
 ```bash
-npx bmad-method install
+npx bmad-method@7 install -m method,rrralf/bmad-method-arc42/src/arc42-skills#v0.4.0 -t claude-code -y
 ```
 
-When it asks **"Do you want to install custom or community modules?"**, answer yes and give
-it this repository, pinned to the latest release:
+Then open Claude Code in that folder and say:
 
 ```
-https://github.com/rrralf/bmad-method-arc42.git@v0.3.1
+bmad setup
 ```
 
-Then, in Claude Code inside that project:
+It asks where to store the architecture documentation. After that, run the workflow:
 
 ```
 /bmad-arc42-create-architecture
 ```
 
-Requires the BMAD installer **v6.10+**. `bmm` is not required. Non-interactive install,
-updates and uninstall are under [Install](#install).
+It needs a PRD, a spec or a ticket with requirements to start from.
+
+**Which version do I have?** If `_bmad/_config/manifest.yaml` exists, the project is on
+BMAD 6.x: use [BMAD 6.12](#bmad-612). Otherwise the command above is the right one. The same
+release, `v0.4.0`, serves both.
 
 **No BMAD in your project?** The module also installs as a plain Claude Code plugin — see
 [As a Claude Code plugin](#as-a-claude-code-plugin).
@@ -95,6 +97,8 @@ Absent sections are listed explicitly, so "this system has no API" can't be mist
   only about what is genuinely missing.
 - **Explicit absences** — every skipped section is listed under *Deliberately Not
   Documented*, marked either "by decision" or "consequence of …".
+- **Reads BMAD 7.x artifacts** — PRDs, `arch-spine` documents, decision records and the ticket
+  tree. From a tree it loads the initiative you are documenting, not every story in it.
 - **Reads BMAD 6.12 artifacts** — `SPEC.md`, `ARCHITECTURE-SPINE.md`, `DESIGN.md`,
   `EXPERIENCE.md`, `AGENTS.md` and their `.memlog.md` rationale logs, as well as a classic PRD.
 
@@ -111,60 +115,104 @@ Absent sections are listed explicitly, so "this system has no API" can't be mist
 
 ## Install
 
-> Tested on BMAD installer 6.10.0 and 6.12.4, standalone and alongside `bmm`. Earlier
-> versions are unverified.
+| You have | Section | Release |
+|----------|---------|---------|
+| BMAD 7.x, or no BMAD yet | [BMAD 7.x](#bmad-7x) | `v0.4.0` |
+| BMAD 6.10 – 6.12 | [BMAD 6.12](#bmad-612) | `v0.4.0` |
+| No BMAD and no wish for it | [Claude Code plugin](#as-a-claude-code-plugin) | `v0.4.0` |
 
-arc42 is a community module: it is not in the BMAD installer's built-in list, so the
-installer fetches it from this repository's Git URL. Always pin a release tag
-(`@v0.3.1`) — the bare URL installs whatever is on `main` at that moment.
+> Tested on BMAD 7.3.0 and 6.12.4. arc42 is a community module, so its address is always
+> given with a release tag: without one you get whatever is on `main` at that moment.
+> Releases up to `v0.3.1` work on 6.x only.
 
-### Interactive
+### BMAD 7.x
 
-See [Quick start](#quick-start).
-
-### Non-interactive (scripts, CI)
+**Install.** The command from [Quick start](#quick-start) sets up BMAD Method together with
+arc42. To add arc42 to a project that already has BMAD 7.x:
 
 ```bash
-npx bmad-method install \
-  --directory /path/to/your/project \
-  --custom-source https://github.com/rrralf/bmad-method-arc42.git@v0.3.1 \
+npx bmad-method@7 install -m rrralf/bmad-method-arc42/src/arc42-skills#v0.4.0 -t claude-code -y
+```
+
+`-t` names your coding agent; `npx bmad-method@7 --list-tools` prints the ids. Then say
+`bmad setup` in the agent.
+
+**Update.** Run the same command with the new tag, then `bmad setup`. Your settings are kept.
+`npx bmad-method@7 update` alone does not move arc42 to a new release: it stays on the tag it
+was installed from.
+
+**Check.** `npx bmad-method@7 status` shows what is missing; the installed tag is the `ref` of
+`bmad-arc42-create-architecture` in `skills-lock.json`.
+
+**Remove.** Say `bmad remove arc42` in the agent, or run:
+
+```bash
+npx skills remove bmad-arc42-create-architecture -y
+```
+
+The generated documentation stays, and so do the `[modules.arc42]` lines in
+`_bmad/config.toml`; delete them by hand if you want.
+
+### BMAD 6.12
+
+Name the version, `bmad-method@6.12.4`: plain `npx bmad-method` installs 7.x.
+
+**Install:**
+
+```bash
+npx bmad-method@6.12.4 install \
+  --directory . \
+  --custom-source https://github.com/rrralf/bmad-method-arc42.git@v0.4.0 \
   --tools claude-code \
   --yes
 ```
 
-A fresh `--yes` install needs `--tools` with a real IDE id; `npx bmad-method install
---list-tools` lists them.
+This installs BMAD core and arc42. Add `--modules bmm` to install BMAD Method as well. Or run
+`npx bmad-method@6.12.4 install` without flags, answer yes to **"Do you want to install custom
+or community modules?"** and give it `https://github.com/rrralf/bmad-method-arc42.git@v0.4.0`.
+In the list that follows, tick arc42 with the space bar: it starts unticked, and Enter alone
+skips it.
 
-### Update an existing project
-
-Re-run the installer with the new tag and `--action update`:
+**Update.** List in `--modules` every other module the project has (they are in
+`_bmad/_config/manifest.yaml`). With core and arc42 only:
 
 ```bash
-npx bmad-method install \
-  --directory /path/to/your/project \
-  --custom-source https://github.com/rrralf/bmad-method-arc42.git@v0.3.1 \
+npx bmad-method@6.12.4 install \
+  --directory . \
+  --modules core \
+  --custom-source https://github.com/rrralf/bmad-method-arc42.git@v0.4.0 \
   --action update \
   --yes
 ```
 
-The installer caches clones in `~/.bmad/cache/custom-modules/`, and the cache key does not
-include the tag. If the installed version doesn't change — or the installer prints
-`not refreshed (remote unreachable). Using cached copy` — delete that directory and run
-again.
+With BMAD Method, use `--modules core,bmm`. The list matters both ways: without `--modules`
+the installer adds `bmm` to a project that doesn't have it, and a module you leave out of the
+list is removed.
 
-To see which release is actually installed, read the clone record, not
-`_bmad/_config/manifest.yaml` — the manifest reports `version: main` even for a tagged
-install:
+**Check.** The manifest reports `version: main` even for a tagged install; the clone record
+has the real tag:
 
 ```bash
 cat ~/.bmad/cache/custom-modules/github.com/rrralf/bmad-method-arc42/.bmad-source.json
-# "version": "v0.3.1", "sha": "…"
 ```
 
-The installer registers `arc42` as a module, copies it to `_bmad/arc42/` and configures the
-Claude Code skill automatically — `/bmad-arc42-create-architecture` is available right after
-install. The module declares its own `planning_artifacts`, so document discovery works
-without `bmm`, and defers to bmm's value when bmm is present.
+If the installer prints `not refreshed (remote unreachable). Using cached copy`, delete
+`~/.bmad/cache/custom-modules/` and run it again.
+
+**Remove.** Run the update without arc42: list the modules to keep and drop `--custom-source`.
+
+```bash
+npx bmad-method@6.12.4 install --directory . --modules core --action update --yes
+```
+
+Deleting the folders by hand is not enough: the next quick update restores them.
+
+### Moving from 6.12 to 7.x
+
+Commit or back up `_bmad/` and `_bmad-output/`, run the command from
+[Quick start](#quick-start) in the project, then say `bmad setup` and accept its v6 clean-up.
+Your `[modules.arc42]` settings and `_bmad/custom/` files are kept. BMAD 7.x has no language
+settings; see [Configuration](#configuration) for how to set the document language there.
 
 ### As a Claude Code plugin
 
@@ -172,7 +220,7 @@ Without the BMAD installer — for a project that doesn't use BMAD, or to try th
 first. In Claude Code:
 
 ```
-/plugin marketplace add rrralf/bmad-method-arc42
+/plugin marketplace add rrralf/bmad-method-arc42@v0.4.0
 /plugin install arc42@bmad-method-arc42
 ```
 
@@ -185,20 +233,22 @@ What differs from a BMAD install:
   BMAD instead.
 - **Inputs** are found under `docs/`, `_bmad-output/` and the project root — put the PRD or
   spec there.
-- **Updates follow `main`**, not a release tag: `/plugin marketplace update
-  bmad-method-arc42` pulls the latest.
+- **Updates**: the plugin stays on its tag. To move to a new release, remove the marketplace
+  (below), then add it with the new tag and install again.
+  A marketplace added earlier without a tag keeps following `main` through
+  `/plugin marketplace update bmad-method-arc42`.
 - No `customize.toml` overrides — those are read through BMAD's scripts.
 
-### Uninstall
+To remove the plugin:
 
-```bash
-rm -rf _bmad/arc42 .claude/skills/bmad-arc42-create-architecture
+```
+/plugin uninstall arc42@bmad-method-arc42
+/plugin marketplace remove bmad-method-arc42
 ```
 
 ## Configuration
 
-The installer asks two questions (prompts and defaults in `src/arc42-skills/module.yaml`)
-and writes the answers to `_bmad/config.toml` under `[modules.arc42]`:
+The settings are in `_bmad/config.toml` under `[modules.arc42]`:
 
 ```toml
 [modules.arc42]
@@ -206,13 +256,19 @@ architecture_output = "{project-root}/docs/architecture"
 planning_artifacts = "{project-root}/_bmad-output/planning-artifacts"
 ```
 
-`_bmad/config.toml` is regenerated on every install. To change a value durably, re-run the
-installer or pin it in `_bmad/custom/config.toml`. When `bmm` is installed, its
-`planning_artifacts` takes precedence.
+| Setting | BMAD 7.x | BMAD 6.12 |
+|---------|----------|-----------|
+| `architecture_output` | asked by `bmad setup` | asked by the installer |
+| `planning_artifacts` | empty: the active initiative's folder, else the BMAD output folder. Set it only if planning documents live elsewhere | asked by the installer; `bmm`'s value takes precedence |
+| Document language | that of your input documents | asked by the installer |
+
+To change a value durably, put it in `_bmad/custom/config.toml`, which wins over
+`_bmad/config.toml` on both. To fix the document language on 7.x, add a line such as
+`"Write the documentation in German."` to `persistent_facts`, below.
 
 ### Customization
 
-Like the standard BMAD 6.12 skills, the workflow reads `customize.toml` through
+Like the standard BMAD skills, the workflow reads `customize.toml` through
 `resolve_customization.py`. Override it in `_bmad/custom/bmad-arc42-create-architecture.toml`:
 
 ```toml
@@ -230,21 +286,25 @@ configuration loading.
 
 ## Development
 
-To test changes to the module itself, install from a local clone instead of the Git URL:
+To test changes to the module itself, install from a local clone instead of a release:
 
 ```bash
 git clone https://github.com/rrralf/bmad-method-arc42.git
 
-npx bmad-method install \
-  --directory /path/to/test/project \
-  --custom-source /path/to/bmad-method-arc42 \
-  --action update \
-  --yes
+# in a test project, BMAD 7.x
+npx bmad-method@7 install -m /path/to/bmad-method-arc42/src/arc42-skills -t claude-code -y
+
+# in another test project, BMAD 6.12
+npx bmad-method@6.12.4 install --directory . --custom-source /path/to/bmad-method-arc42 --tools claude-code --yes
 ```
 
-Point `--custom-source` at the **repo root**, not `src/`. The installer reads
-`.claude-plugin/marketplace.json` and resolves the module from `src/arc42-skills/`. A local
-path installs the working tree as it is, uncommitted changes included.
+7.x takes the folder that holds the skill, 6.12 the **repo root**. A local path installs the
+working tree as it is, uncommitted changes included.
+
+The module is described twice, and both descriptions must agree: `bmod.toml` in the skill's
+folder for 7.x, `module.yaml` and `module-help.csv` for 6.x. A release changes the version in
+`bmod.toml`, `package.json`, `.claude-plugin/marketplace.json`, the changelog and the commands
+in this README.
 
 ## Changelog
 
