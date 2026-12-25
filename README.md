@@ -301,9 +301,9 @@ npx bmad-method@6.12.4 install --directory . --custom-source /path/to/bmad-metho
 7.x takes the folder that holds the skill, 6.12 the **repo root**. A local path installs the
 working tree as it is, uncommitted changes included.
 
-The module is described twice. The module code, the skill name and the `architecture_output`
-question must agree; `planning_artifacts` differs on purpose: `bmod.toml` in the skill's
-folder for 7.x, `module.yaml` and `module-help.csv` for 6.x. A release changes the version in
+The module is described twice: `bmod.toml` in the skill's folder for 7.x, `module.yaml` and
+`module-help.csv` for 6.x. The module code, the skill name and the `architecture_output`
+question must agree in both; `planning_artifacts` differs on purpose. A release changes the version in
 `bmod.toml`, `package.json`, `.claude-plugin/marketplace.json`, the changelog and the commands
 in this README.
 
