@@ -1,0 +1,30 @@
+# Module record for BMAD 7.x. BMAD 6.x reads ../module.yaml and ../module-help.csv instead:
+# keep the module code, the skill name and the `architecture_output` question with its default in step with them.
+# `planning_artifacts` differs on purpose: a question with a path on 6.x, empty and not asked on 7.x.
+
+[bmod]
+code = "arc42"
+version = "0.4.0"
+update_source = "github:rrralf/bmad-method-arc42/src/arc42-skills"
+changelog_url = "https://github.com/rrralf/bmad-method-arc42/blob/main/CHANGELOG.md"
+required_skills = [{ skill = "bmad", version = "7.0.0", source = "github:bmad-code-org/BMAD-METHOD/skills/core-tools" }]
+pre_install_message = ""
+post_install_message = "arc42 is ready. Run /bmad-arc42-create-architecture."
+
+[[bmod.config_questions]]
+key = "architecture_output"
+prompt = "Where should architecture documentation be stored?"
+default = "{project-root}/docs/architecture"
+
+# Not a question: 7.x keeps planning documents under output_folder, and the workflow finds
+# them there (see "Planning folder" in workflow.md). Set it only when they live elsewhere.
+[bmod.config_defaults]
+planning_artifacts = ""
+
+[skill]
+
+[skill.help]
+phase = "plan"
+when = "Multi-file arc42 architecture documentation with ADRs and C4 diagrams"
+not_when = "A lean architecture spine or one epic's technical design (bmad-agent-architect)"
+writes = "{modules.arc42.architecture_output}/"

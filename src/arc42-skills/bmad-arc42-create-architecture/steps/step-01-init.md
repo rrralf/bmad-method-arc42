@@ -23,45 +23,76 @@ Look for existing `{architecture_output}/README.md`:
 
 ### 2. Input Document Discovery
 
-Discover and load context documents from:
-- `{planning_artifacts}/**` — see *Configuration Loading* in `../workflow.md` for which
-  module's value wins
-- `{output_folder}/**` — includes `{output_folder}/specs/` where `bmad-spec` writes
+Discover context documents in:
+- `{planning_artifacts}/**` — see *Planning folder* in `../workflow.md` for how it is found
+- `{output_folder}/**` — on 6.x includes `{output_folder}/specs/`, where `bmad-spec` writes
 - `{project-root}/docs/**`
 - `{project-root}/AGENTS.md`, `{project-root}/CLAUDE.md` — repo conventions, if present
 
-If `{planning_artifacts}` resolves to a path that does not exist, say so rather than searching
-on silently. An empty result from an unconfigured path looks exactly like a project with no
-planning documents, and that difference decides whether the next section refuses to continue.
+**If `{output_folder}` holds a ticket tree, do not glob it**, nor a planning folder inside it —
+follow *Ticket tree* below instead. It is one when it has a `program-*/`, `initiative-*/` or `epic-*/` folder with a
+same-named `.md` inside.
 
-Look for:
+If a configured planning folder does not exist, say so rather than searching on silently. An
+empty result from a mistyped path looks exactly like a project with no planning documents, and
+that difference decides whether the next section refuses to continue.
 
-| Kind | Patterns | Produced by |
-|------|----------|-------------|
-| Spec | `**/SPEC.md` (+ its `.memlog.md`) | `bmad-spec` |
-| PRD | `*prd*.md` | `bmad-prd` |
-| Product Brief | `*brief*.md` | `bmad-product-brief` |
-| Product Strategy | `*strategy*.md` | — |
-| Architecture spine | `**/ARCHITECTURE-SPINE.md` (+ its `.memlog.md`), **or any document whose frontmatter says `type: architecture-spine`** — spines get renamed | `bmad-architecture` |
-| UX | `**/DESIGN.md`, `**/EXPERIENCE.md`, `*ux-design*.md` | `bmad-ux` (older: `bmad-create-ux-design`) |
-| Research | `*research*.md` | research skills |
-| Project context | `**/project-context.md`, `AGENTS.md` | `bmad-project-context` |
-| Existing architecture docs | `{architecture_output}/**` | this workflow |
+Look for the documents of both BMAD branches; a project moved from 6.x to 7.x has both. A 7.x
+document is recognised by `template:` in its frontmatter, whatever its file name, and usually
+lies at `<template>-<slug>/<template>-<slug>.md`:
 
-A `.memlog.md` next to a spec or spine is its rationale log. Prefer it over re-deriving
-rationale from the document, and never restate it — link to it.
+| Kind | 6.x: patterns | 6.x skill | 7.x: `template:` | 7.x skill |
+|------|---------------|-----------|------------------|-----------|
+| Spec / ticket | `**/SPEC.md` (+ its `.memlog.md`) | `bmad-spec` | none — `program-*.md`, `initiative-*.md`, `epic-*.md` in a folder of the same name | `bmad-agent-po` |
+| PRD | `*prd*.md` | `bmad-prd` | `prd`, `prd-epic`, `prd-program`, `srs` | `bmad-agent-pm` |
+| Product Brief | `*brief*.md` | `bmad-product-brief` | `brief` | `bmad-agent-analyst` |
+| Product Strategy | `*strategy*.md` | — | `charter`, `brd` | `bmad-agent-analyst` |
+| Architecture spine | `**/ARCHITECTURE-SPINE.md` (+ its `.memlog.md`), **or any document whose frontmatter says `type: architecture-spine`** — spines get renamed | `bmad-architecture` | `arch-spine`, `arch-enterprise`, `arch-epic` | `bmad-agent-architect` |
+| Decision record | — | — | `decision-record`, often in `docs/adr/` or `docs/decisions/` | `bmad-agent-architect` |
+| API contract | — | — | `api-design`; `contract.yaml` beside an `arch-epic` | `bmad-agent-architect` |
+| UX | `**/DESIGN.md`, `**/EXPERIENCE.md`, `*ux-design*.md` | `bmad-ux` (older: `bmad-create-ux-design`) | `ux-system`, `ux-epic`, `ux-quick`, with the same `DESIGN.md` / `EXPERIENCE.md` | `bmad-agent-ux-designer` |
+| Research | `*research*.md` | research skills | `*research*.md` | `bmad-deep-recon` |
+| Project context | `**/project-context.md`, `AGENTS.md` | `bmad-project-context` | `AGENTS.md` | `bmad-project-context` |
+| Existing architecture docs | `{architecture_output}/**` | this workflow | same | this workflow |
+
+A `.memlog.md` next to a spec, a ticket or a spine is its rationale log. Prefer it over
+re-deriving rationale from the document, and never restate it — link to it.
 
 **Loading Rules:**
-- Load ALL discovered files completely
-- Track in frontmatter `inputDocuments` array
+- Load ALL discovered files completely — except in a ticket tree, which has its own rules
+- Track in frontmatter `inputDocuments` array: only what was actually loaded
 - Confirm findings with user before proceeding
+
+#### Ticket tree (BMAD 7.x)
+
+A tree holds every ticket of every initiative; architecture needs the top of one branch.
+Choose the container, then read by level:
+
+1. **Choose.** The `active_initiative` folder when it is set. Otherwise the only top-level
+   container; if there are several, list their titles and ask which one to document.
+2. **Load completely:** the container's own `<name>/<name>.md`, its `.memlog.md`, and the main
+   document of each run folder directly inside it (`prd-*/`, `arch-spine-*/`, `ux-system-*/`,
+   folders moved from 6.x). Do the same for each container above it.
+3. **List, do not open:** the children named in the container's `tickets/tickets.toml`, and
+   the `prd-epic-*`, `arch-epic-*`, `ux-epic-*` documents and `contract.yaml` files inside
+   them. A later step opens one only when the section it is writing depends on it, and then
+   adds it to `inputDocuments`.
+4. **Skip:** `story-*`, `spike-*`, `bug-*`, `*-result.md`, `*-plan.md`, `*-retrospective.md`,
+   `backlog/`, `archive/`, `archive-v6/`, `migration-v6-v7/`, `party-mode/`, `.working/`, and
+   the other top-level containers.
+
+Run folders lying directly in `{output_folder}` belong to no container. With no container
+chosen, load their main documents; otherwise list them and ask whether they concern this system.
 
 ### 3. Validate Required Inputs — before asking anything else
 
-**A PRD, a spec (`SPEC.md`) or a Product Strategy is required.** At least one must exist.
+**A PRD, a spec (`SPEC.md`), a ticket that states requirements, or a Product Strategy is
+required.** At least one must exist. A ticket file with frontmatter and no body does not count.
 An architecture spine alone is not enough: it records decisions, not what the product is for.
 - If none found: "Architecture requires a PRD, a spec or a product strategy. Please provide
-  one — `bmad-prd` or `bmad-spec` can produce it."
+  one — {how}." For `{how}`, name only skills this project has: `bmad-prd` or `bmad-spec` on
+  6.x; `bmad-agent-pm` (PRD) or `bmad-agent-po` (ticket) on 7.x. If it has none of them, ask
+  for a document in `docs/`.
 - Do NOT proceed, and do not ask any of the questions below: they all presuppose a product.
 
 ### 3b. Where Do Decisions Already Live?
@@ -71,9 +102,13 @@ decisions or a derived view of them.
 
 **Detect first, then ask.** These are decision sources by construction — propose them
 without waiting to be told:
-- an `ARCHITECTURE-SPINE.md` — its `AD-n` entries are decisions, its `.memlog.md` their rationale
+- an architecture spine (`ARCHITECTURE-SPINE.md`, or `template: arch-spine` / `arch-enterprise`)
+  — its `AD-n` entries are decisions, its `.memlog.md` their rationale
+- the `arch-epic` documents listed in a ticket tree — record them after the spine as one glob,
+  e.g. `…/tickets/epic-*/arch-epic-*/arch-epic-*.md`; step 8 reads only their `AD-n` entries
+- a folder of decision records (`template: decision-record`, `docs/adr/`, `docs/decisions/`)
 - a document whose sections are a decision log (`AD-n`, `ADR-n`, `RFC-n`, "Decision:" blocks)
-- a spec `.memlog.md` with `decision` entries
+- a spec or ticket `.memlog.md` with `decision` entries
 
 Then ask: "Do architectural decisions also live anywhere else — an RFC folder, a decision
 journal, a wiki? Whatever already holds them stays the source of truth; I'll link to it
@@ -176,12 +211,13 @@ Create the workspace:
 "Welcome {{user_name}}! I've set up your arc42 architecture workspace for {{project_name}}.
 
 **Documents Found:**
-- Spec / PRD / Strategy: {status}
+- Spec / Ticket / PRD / Strategy: {status}
 - Architecture spine: {status}
 - UX: {status}
 - Research: {status}
 - Project context: {status}
 - Existing arch docs: {status}
+- Listed, not loaded (ticket tree): {count and folder, or omit this line}
 
 **Decision sources** (in precedence order): {decision_source, or "none — this package originates them"}
 

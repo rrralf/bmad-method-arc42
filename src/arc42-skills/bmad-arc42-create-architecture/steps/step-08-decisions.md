@@ -51,6 +51,10 @@ writing anything:
 | **Already recorded there** | **Do NOT write an ADR.** Index it: title, status, and a link into the source |
 | **No home yet** | Write a full ADR here — this package becomes its origin |
 
+For a source recorded as a glob (`arch-epic` documents of a BMAD 7.x ticket tree), read only
+the `### AD-n` entries of the matching files: they are decisions of single epics, and the rest
+of each file is build detail. Index each entry under its own file.
+
 Present the split for confirmation:
 
 "These decisions are already recorded in {source} — I'll link to them rather than

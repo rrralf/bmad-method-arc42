@@ -12,7 +12,7 @@ info:
   description: |
     {{api_description}}
   contact:
-    name: '{{user_name}}'
+    name: '{{user_name}}' # no user_name configured: name the owning team, or drop `contact`
 
 servers:
   # One entry per environment that consumers can actually reach.

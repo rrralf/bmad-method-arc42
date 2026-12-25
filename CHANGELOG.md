@@ -8,6 +8,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Because this module is a set of workflow instructions rather than executable code,
 "changed behaviour" means what the workflow asks, generates, and refuses to skip.
 
+## [0.4.0] — 2026-12-25
+
+One release for BMAD 7.x and 6.12, and as a Claude Code plugin.
+
+### Added
+
+- **BMAD 7.x support.** `bmod.toml` in the skill's folder makes arc42 a module there: `bmad
+  setup` asks for the output folder, and update and removal work. `help/routing.toml` lets
+  `bmad help` recommend it. `module.yaml` and `module-help.csv` still serve 6.x.
+- **Inputs produced by BMAD 7.x.** Step 1 recognises documents by `template:` in their
+  frontmatter — PRDs, `arch-spine` / `arch-enterprise` / `arch-epic`, decision records, UX —
+  next to the 6.x file names. A ticket that states requirements satisfies the input
+  requirement.
+- **Ticket trees are read by level.** The chosen initiative and the containers above it are
+  loaded, epic-level documents are listed, stories and build results are skipped.
+
+### Changed
+
+- **The planning folder is found by a written rule**: the configured folder if it exists, else
+  the active initiative, else `planning-artifacts`, else the output folder.
+- **Settings that 7.x does not have** (user name, languages, `modules.bmm`, `config.yaml`) have
+  stated defaults, and their absence is not reported as a broken install.
+- When a PRD or a spec is missing, the workflow names the skills this BMAD version has.
+- README: 7.x installation first, 6.12 below with the installer version pinned to 6.12.4, and
+  every address, the plugin's included, with a release tag.
+
+### Fixed
+
+- **`output_folder` could resolve to a doubled path.** 6.x stores it as `_bmad-output`, 7.x as
+  `{project-root}/_bmad-output`; each path setting is now resolved by its form.
+- **The documented 6.x update command installed `bmm`** into projects that didn't have it. It
+  now lists the modules to keep.
+- **The documented 6.x uninstall did not last**: the next quick update restored the module.
+
 ## [0.3.1] — 2026-11-17
 
 ### Added
@@ -180,6 +214,7 @@ Initial release, plus the adjustments made before versioning began.
 - The domain model moved out of a single top-level section into each block's Level 2,
   where the entities actually belong.
 
+[0.4.0]: https://github.com/rrralf/bmad-method-arc42/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/rrralf/bmad-method-arc42/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/rrralf/bmad-method-arc42/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/rrralf/bmad-method-arc42/compare/v0.1.0...v0.2.0

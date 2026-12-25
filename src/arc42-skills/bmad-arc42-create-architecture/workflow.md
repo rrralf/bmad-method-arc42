@@ -78,11 +78,12 @@ The workflow generates an arc42-lite documentation structure:
 
 ### Customization
 
-`{skill-root}` is the directory holding this `workflow.md` — in `.claude/skills/` for a BMAD
-install, in the plugin cache for a plugin install. `{project-root}` is the working directory.
+`{skill-root}` is the directory holding this `workflow.md` — in the agent's skills folder
+(`.claude/skills/`, `.agents/skills/`) for a BMAD install, in the plugin cache for a plugin
+install. `{project-root}` is the nearest folder holding `_bmad/`, from the working directory
+upward; when there is none, the working directory.
 
-
-Run `uv run {project-root}/_bmad/scripts/resolve_customization.py --skill {skill-root} --project-root {project-root} --key workflow`.
+Run `uv run "{project-root}/_bmad/scripts/resolve_customization.py" --skill "{skill-root}" --project-root "{project-root}" --key workflow`.
 It merges this skill's `customize.toml` with `_bmad/custom/bmad-arc42-create-architecture.toml`
 (team) and `.user.toml` (personal). If the script is missing or fails, read
 `./customize.toml` and use its defaults — never block on it.
@@ -95,44 +96,71 @@ It merges this skill's `customize.toml` with `_bmad/custom/bmad-arc42-create-arc
 
 ### Configuration Loading
 
-Run `uv run {project-root}/_bmad/scripts/resolve_config.py --project-root {project-root}`.
-It prints merged JSON from `_bmad/config.toml`, `_bmad/config.user.toml` and the
-`_bmad/custom/` overrides. Resolve:
+One workflow serves BMAD 6.x and 7.x. Do not detect the version: read what is there, and take
+the default for what is not.
 
-- under `core`: `project_name`, `output_folder`, `user_name`, `communication_language`,
-  `document_output_language`
+Run `uv run "{project-root}/_bmad/scripts/resolve_config.py" --project-root "{project-root}"`.
+It prints merged JSON from `_bmad/config.toml` and its overrides. Resolve:
+
+- under `core`: `project_name`, `output_folder`; from 6.x also `user_name`,
+  `communication_language`, `document_output_language`; from 7.x also `active_initiative`
 - under `modules.arc42`: `architecture_output`, `planning_artifacts`
-- under `modules.bmm`, if present: `planning_artifacts` — **prefer it over arc42's** when
-  the two differ; the project is already storing artifacts there
+- under `modules.bmm` (6.x with bmm only): `planning_artifacts`
 - `date` as system-generated current datetime
 
-**Fallback** (installer older than 6.10, or the script fails): read
-`_bmad/core/config.yaml`, `_bmad/arc42/config.yaml` and, if present, `_bmad/bmm/config.yaml`
-for the same keys.
+BMAD 7.x has no user name, no language settings, no `modules.bmm` and no `config.yaml`. Their
+absence is normal there: use the defaults below, and do not report a broken install or ask the
+user to configure them.
 
-**No BMAD at all** — installed as a Claude Code plugin, there is no `_bmad/` and none of the
-above exists. That is a supported setup, not an error: skip the scripts and take every key
-from the defaults below. Missing keys take these defaults in any setup — never block:
+**Fallback** when the script is missing or fails: read `_bmad/config.toml`,
+`_bmad/config.user.toml` (6.x), `_bmad/custom/config.toml` and `_bmad/custom/config.user.toml`
+in this order, later files winning. Only if there is no `_bmad/config.toml` (installer older
+than 6.10), read `_bmad/core/config.yaml`, `_bmad/arc42/config.yaml` and, if present,
+`_bmad/bmm/config.yaml` for the same keys.
+
+**No `_bmad/` at all** — installed as a Claude Code plugin, or on 7.x before `bmad setup` has
+run. That is a supported setup, not an error: skip the scripts and take every key from the
+defaults below. An empty value counts as a missing one. Missing keys take these defaults in
+any setup — never block:
 
 | Key | Default |
 |-----|---------|
 | `architecture_output` | `{project-root}/docs/architecture` |
-| `output_folder` | `_bmad-output` |
-| `planning_artifacts` | `{project-root}/{output_folder}/planning-artifacts` |
+| `output_folder` | `{project-root}/_bmad-output` |
+| `planning_artifacts` | see *Planning folder* |
 | `project_name` | the product name from the input documents (PRD/spec title); else the project directory name |
-| `user_name` | omit — greet without a name, and leave the field out of README frontmatter rather than writing a placeholder |
+| `user_name` | omit — greet without a name, and leave the field out of every generated file rather than writing a placeholder |
 | `communication_language` | the language the user writes in; if they have written nothing yet (just the slash command), the language of the input documents |
-| `document_output_language` | the language of the input documents; if they mix languages, ask once in step 1 |
+| `document_output_language` | the language of the architecture documents already in `{architecture_output}`; else that of the input documents; if they mix languages, ask once in step 1 |
 
-The language defaults apply only when no configuration exists. A configured value — even
-`English` — is the user's choice and wins over the inputs.
+A configured language — even `English` — is the user's choice and wins over the inputs. So does
+a language named in `{workflow.persistent_facts}`, the place to set one on 7.x.
 
-`planning_artifacts` is not a core key. It belongs to `bmm`, which this module does not
-require, so this module declares its own copy at install time, with the same default.
+### Planning folder
+
+`{planning_artifacts}` is the first of these that applies:
+
+1. `modules.bmm.planning_artifacts`, then `modules.arc42.planning_artifacts` — the first one
+   that is set **and exists on disk**
+2. `{output_folder}/{active_initiative}`, when `active_initiative` is set (7.x)
+3. `{output_folder}/planning-artifacts`, when it exists
+4. `{output_folder}`
+
+When a configured folder is skipped because it does not exist, say so in step 1. It is expected
+after a move from 6.x to 7.x, which renames the planning folder; otherwise it may be a typo.
 
 ### Paths
 
-Resolved values already contain `{project-root}` — substitute it, never prefix it again.
+Every path setting is resolved once, by its form:
+
+- starts with `{project-root}` → substitute it, and never prefix it again: the usual form, and
+  the one 7.x uses for `output_folder`
+- absolute → use as is
+- relative → prefix it with `{project-root}/`: 6.x stores `output_folder` as
+  `_bmad-output`, and a project moved to 7.x keeps that value
+
+When another value contains `{output_folder}`, its resolved path replaces that placeholder and
+everything before it, so the root never appears twice.
 
 - `arch_out` = `{architecture_output}`
 - Templates are relative to this workflow: `./templates/`
