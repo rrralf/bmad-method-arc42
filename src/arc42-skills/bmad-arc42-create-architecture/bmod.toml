@@ -1,5 +1,6 @@
 # Module record for BMAD 7.x. BMAD 6.x reads ../module.yaml and ../module-help.csv instead:
-# keep the questions, the defaults and the version in step with them.
+# keep the module code, the skill name and the `architecture_output` question with its default in step with them.
+# `planning_artifacts` differs on purpose: a question with a path on 6.x, empty and not asked on 7.x.
 
 [bmod]
 code = "arc42"
