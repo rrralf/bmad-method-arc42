@@ -1,0 +1,14 @@
+[module]
+role = "arc42 architecture documentation: one file per concern, ADRs, C4 diagrams and an arc42 section map."
+not_for = "Making the architecture decisions themselves: architecture spines and epic technical designs belong to bmad-agent-architect."
+docs_url = "https://github.com/rrralf/bmad-method-arc42"
+rules = [
+  "Needs a PRD, a spec or a ticket that states requirements; an architecture spine alone is not enough.",
+  "Decisions already recorded in a spine or a decision record are linked, not restated.",
+]
+
+[[routes]]
+kind = "intent"
+when = "Full arc42 architecture documentation for a team, a client or a handover"
+recommend = "bmad-arc42-create-architecture"
+why = "Turns the PRD, tickets and recorded decisions into a navigable multi-file package."
